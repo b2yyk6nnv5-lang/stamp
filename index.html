@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>学び直しスタンプ帳</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="学び直し">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#fbfaf6">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: やさしく、はっきり。子供と親が一緒に見る学習帳
+   IDEA: ラジオ体操のスタンプカード。丸にはんこを押していく
+   PICTURE: 教科ごとのカードに①→③→②が2周ぶん並ぶスタンプ列
+   COLOUR and TYPE: 白い方眼紙、墨色、朱色のはんこ、教科色4つ / Zen Maru Gothic
+   LAYOUT: 上にテストまでの日数と進み具合、次にやること、教科カード、回の切り替え */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#14161b);--grid:light-dark(#e9eef3,#1e222a);--ink:light-dark(#1d2028,#eceae4);--mute:light-dark(#6b6f7a,#9a9ea8);--card:light-dark(#fff,#1b1e25);--line:light-dark(#dcdfe5,#2c313b);--stamp:#e0452b;--koku:#d4483b;--san:#2f6fd6;--ri:#2a9466;--sha:#b9800f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;color:var(--ink);font:16px/1.55 "Zen Maru Gothic","Hiragino Maru Gothic ProN",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:860px;margin:0 auto;padding:20px max(4vw,14px) 60px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--san);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:stretch}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.1;margin:0 0 4px;font-weight:900}
+.sub{color:var(--mute);font-size:14px;margin:0}
+.count{background:var(--ink);color:var(--bg);border-radius:18px;padding:16px 18px;display:flex;flex-direction:column;justify-content:center}
+.count .l{font-size:14px;opacity:.8}
+.count .d{font-size:clamp(40px,9vw,56px);font-weight:900;line-height:1}
+.count .d small{font-size:18px;margin-left:4px}
+.count input{font:inherit;font-size:16px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:10px;padding:6px 8px;margin-top:8px;min-height:40px;width:100%;max-width:210px}
+.meter{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.bar{height:14px;border-radius:7px;background:var(--grid);overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--stamp);border-radius:7px;transition:width .4s}
+.mrow{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:15px}
+.mrow b{font-size:20px}
+@media(max-width:600px){.top{grid-template-columns:1fr}}
+</style>
+<header class="top">
+  <div>
+    <h1>学び直し<br>スタンプ帳</h1>
+    <p class="sub">各授業の「学び直し」を ① → ③ → ② の順に、テストまでに2周。</p>
+  </div>
+  <div class="count">
+    <span class="l">次のテストまで</span>
+    <span class="d" id="days">–</span>
+    <label class="l" for="test" style="margin-top:6px">テスト日（タップで変更）</label>
+    <input type="date" id="test">
+  </div>
+</header>
+<section class="meter">
+  <div class="mrow"><span>進み具合 <b id="prog">0 / 36</b></span><span id="pace"></span></div>
+  <div class="bar"><i id="barI" style="width:0"></i></div>
+  <div class="mrow" style="font-size:13px;color:var(--mute)"><span id="save">　</span><span>丸をタップで完了／もう一度で取り消し</span></div>
+</section>
+
+<style>
+h2{font-size:20px;margin:28px 0 10px;font-weight:900}
+.next{display:grid;gap:8px}
+.nx{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:left;min-height:56px;width:100%}
+.chip{flex:none;color:#fff;font-weight:700;border-radius:10px;padding:4px 9px;font-size:14px}
+.nx .t{flex:1}
+.nx .t small{display:block;color:var(--mute);font-size:13px}
+.nx .go{flex:none;font-weight:700;color:var(--stamp);font-size:14px}
+.empty{color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:14px}
+</style>
+<h2>次にやること</h2>
+<div class="next" id="next"></div>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:16px;padding:12px 14px}
+.card.wait{opacity:.55}
+.ch{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ch b{font-size:18px}
+.ch .cnt{color:var(--mute);font-size:13px;margin-left:6px;font-weight:500}
+.wt{border:1px solid var(--line);background:transparent;border-radius:20px;padding:4px 10px;font-size:13px;min-height:36px}
+.wt[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rd{display:flex;align-items:center;gap:6px;margin-top:8px}
+.rd .rl{flex:none;width:3.2em;font-size:13px;color:var(--mute)}
+.ar{color:var(--mute);font-size:13px}
+.st{position:relative;width:52px;height:52px;border-radius:50%;border:2px dashed var(--c);background:transparent;font-weight:900;font-size:13px;line-height:1.1;display:grid;place-items:center;transition:transform .15s}
+.st span{display:block}
+.st span small{font-size:10px;font-weight:700;color:var(--mute)}
+.st.now{border-style:solid;box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
+.st.on{border:3px solid var(--stamp);color:var(--stamp);transform:rotate(-8deg);background:color-mix(in srgb,var(--stamp) 8%,transparent)}
+.st.on span{font-size:17px}
+.st:active{transform:scale(.92)}
+@media(max-width:380px){.st{width:46px;height:46px}.rd{gap:4px}}
+</style>
+<h2>教科ごとのスタンプ</h2>
+<div class="cards" id="cards"></div>
+
+<style>
+.cyc{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.btn{border:0;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.panel{display:none;margin-top:12px;gap:10px;flex-wrap:wrap;align-items:center}
+.panel.open{display:flex}
+.panel input{font:inherit;font-size:16px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.hist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.hist li{display:flex;justify-content:space-between;gap:10px;font-size:14px;border-top:1px solid var(--line);padding-top:6px}
+.hist li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+</style>
+<section class="cyc">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <b>テストが終わったら</b>
+    <button class="btn" id="newBtn">次の2週間をはじめる</button>
+  </div>
+  <div class="panel" id="panel">
+    <label for="nextTest">次のテスト日</label>
+    <input type="date" id="nextTest">
+    <button class="btn" id="startBtn">スタンプをリセットして開始</button>
+    <button class="btn ghost" id="cancelBtn">やめる</button>
+  </div>
+  <p class="note">今回の記録は下の「これまで」に残ります。</p>
+  <ul class="hist" id="hist"></ul>
+  <details style="margin-top:14px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">バックアップ（機種変更・念のため）</summary>
+    <p class="note">「コピー」した文字をメモなどに保存しておけば、「復元」に貼り付けて元に戻せます。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost" id="copyBtn">コピー</button><button class="btn ghost" id="restBtn">復元</button></div>
+    <textarea id="bk" rows="3" style="width:100%;margin-top:8px;font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px" placeholder="ここに貼り付けて「復元」"></textarea>
+  </details>
+</section>
+
+</div>
+<script type="application/json" id="state">{"test":"2026-12-20","done":{},"wait":{},"hist":[]}</script>
+<script>
+{
+const SUBJ=[{s:'国語',k:'koku',n:2},{s:'算数',k:'san',n:2},{s:'理科',k:'ri',n:1},{s:'社会',k:'sha',n:1}];
+const ORDER=[1,3,2],ROUNDS=[1,2];
+const LESSONS=[];SUBJ.forEach(x=>{for(let i=1;i<=x.n;i++)LESSONS.push({...x,i,id:x.k+i,name:x.s+(x.n>1?' 授業'+'①②③'[i-1]:'')})});
+const seq=l=>ROUNDS.flatMap(r=>ORDER.map(p=>({r,p,id:`${l.id}-${r}-${p}`})));
+const TOTAL=LESSONS.length*6;
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const $=id=>document.getElementById(id);
+
+let S;try{S=JSON.parse($('state').textContent)}catch(e){S={}}
+try{const L=JSON.parse(localStorage.getItem('mnStamp')||'null');if(L)S=L}catch(e){}
+S.test=okDate(S.test)?S.test:'2026-12-20';S.done=S.done||{};S.wait=S.wait||{};S.hist=S.hist||[];
+function save(){
+  try{localStorage.setItem('mnStamp',JSON.stringify(S));$('save').textContent='このiPadに保存しました'}
+  catch(e){$('save').textContent='保存できませんでした'}
+}
+
+function render(){
+  const today=parse(ymd(new Date())),test=okDate(S.test)?parse(S.test):today;
+  const days=Math.round((test-today)/864e5);
+  $('test').value=S.test;
+  $('days').innerHTML=days>0?`あと ${days}<small>日</small>`:days===0?'今日！':'終了';
+  const done=Object.keys(S.done).filter(k=>LESSONS.some(l=>k.startsWith(l.id+'-'))).length;
+  $('prog').textContent=`${done} / ${TOTAL}`;
+  $('barI').style.width=(done/TOTAL*100)+'%';
+  const rest=TOTAL-done;
+  $('pace').textContent=rest===0?'全部おわり！はなまる':days>0?`1日あたり 約${Math.ceil(rest/days)}個`:`のこり ${rest}個`;
+
+  const nx=LESSONS.filter(l=>!S.wait[l.id]).map(l=>({l,t:seq(l).find(t=>!S.done[t.id])})).filter(x=>x.t);
+  $('next').innerHTML=nx.length?nx.map(({l,t})=>`<button class="nx" data-t="${t.id}"><span class="chip" style="background:var(--${l.k})">${l.s}</span><span class="t">${l.name}　学び直し${t.p}<small>${t.r}周目・${ORDER.indexOf(t.p)+1}/3番目</small></span><span class="go">できた</span></button>`).join(''):`<div class="empty">${rest===0?'今回の分はすべて完了です。':'「授業まだ」以外の分はすべて完了です。'}</div>`;
+
+  $('cards').innerHTML=LESSONS.map(l=>{
+    const s=seq(l),nxt=s.find(t=>!S.done[t.id]),c=s.filter(t=>S.done[t.id]).length,w=!!S.wait[l.id];
+    const row=r=>`<div class="rd"><span class="rl">${r}周目</span>${s.filter(t=>t.r===r).map((t,j)=>`${j?'<span class="ar">→</span>':''}<button class="st${S.done[t.id]?' on':''}${!w&&nxt&&nxt.id===t.id?' now':''}" data-t="${t.id}" aria-pressed="${!!S.done[t.id]}" aria-label="${l.name} ${r}周目 学び直し${t.p}"><span>${S.done[t.id]?'済':`<small>学び直し</small><br>${t.p}`}</span></button>`).join('')}</div>`;
+    return `<article class="card${w?' wait':''}" style="--c:var(--${l.k})"><div class="ch"><span><b>${l.name}</b><span class="cnt">${c}/6</span></span><button class="wt" data-w="${l.id}" aria-pressed="${w}">${w?'授業まだ':'授業済み'}</button></div>${row(1)}${row(2)}</article>`;
+  }).join('');
+
+  $('hist').innerHTML=S.hist.length?S.hist.slice().reverse().map(h=>`<li><span>${okDate(h.test)?h.test.replace(/-/g,'/'):''} のテスト</span><span>${Number(h.done)||0} / ${Number(h.total)||TOTAL}</span></li>`).join(''):'<li><span>まだ記録はありません</span><span></span></li>';
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]'),w=e.target.closest('[data-w]');
+  if(t){const id=t.dataset.t;if(S.done[id])delete S.done[id];else S.done[id]=ymd(new Date());render();save()}
+  else if(w){const id=w.dataset.w;if(S.wait[id])delete S.wait[id];else S.wait[id]=true;render();save()}
+});
+$('test').addEventListener('change',e=>{if(okDate(e.target.value)){S.test=e.target.value;render();save()}});
+$('newBtn').addEventListener('click',()=>{const d=okDate(S.test)?parse(S.test):new Date();d.setDate(d.getDate()+14);$('nextTest').value=ymd(d);$('panel').classList.add('open')});
+$('cancelBtn').addEventListener('click',()=>$('panel').classList.remove('open'));
+$('startBtn').addEventListener('click',()=>{
+  const v=$('nextTest').value;if(!okDate(v))return;
+  S.hist.push({test:S.test,done:Object.keys(S.done).length,total:TOTAL});
+  S.test=v;S.done={};S.wait={};$('panel').classList.remove('open');render();save();window.scrollTo({top:0,behavior:'smooth'});
+});
+
+$('copyBtn').addEventListener('click',async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);$('save').textContent='コピーしました'}catch(e){$('bk').select();$('save').textContent='下の文字を選んでコピーしてください'}});
+$('restBtn').addEventListener('click',()=>{try{const o=JSON.parse($('bk').value);if(!o||typeof o.done!=='object')throw 0;S={test:okDate(o.test)?o.test:S.test,done:o.done||{},wait:o.wait||{},hist:Array.isArray(o.hist)?o.hist:[]};render();save();$('save').textContent='復元しました'}catch(e){$('save').textContent='復元できませんでした（文字を確認してください）'}});
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
