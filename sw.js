@@ -1,5 +1,5 @@
 // 学び直しスタンプ帳：オフライン用。アプリを更新したら VERSION を変える
-const VERSION = 'v1';
+const VERSION = 'v5';
 const CACHE = 'stamp-' + VERSION;
 const FILES = ['./', './index.html', './manifest.json', './icon.png', './icon-192.png', './icon-512.png'];
 
